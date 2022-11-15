@@ -8,6 +8,8 @@ const host = 'https://api.us1.kt1.io/fleet/v2';
 const username = args['username'];
 const password = args['password'];
 
+var dots = new Array();
+
 
 async function wait(ms) {
     await new Promise((resolve) => {
@@ -37,30 +39,32 @@ async function run() {
 
         //console.log(accessToken);
         //createWholeSquare(0.1,44.492373,-87.929297);
-
-
-       /* const createZoneREsponse = (await axios.post(host + '/entities/zones', {
-            "name": "Luis Square X13 (100 m Length)",
-            "group": {    
-                "id":"3c6ea835-b797-4699-a4b8-2db912dc80e0" 
-            },
-            "costCentre": {
-                "id":"9e14acc0-fca5-4b9a-898a-16354c7a91ac"
-            },
-            "state": "active",
-            "zoneType": "location",
-            "points": [
-                {"x":-87.92866734529196,"y":44.49282215851803},
-            {"x":-87.92992666440679,"y":44.49282215159939},
-            {"x":-87.92992666440679,"y":44.49192383110406},
-            {"x":-87.92866736468957,"y":44.49192382418563}
-
-            ],
-            "ownerId": "3acd2bc9-499e-4407-b0ac-c06dfbe7d6ad"
+        var n = 'X26';
+    
             
-        })).data;
+        //
+        const createZoneResponse = (await axios.post(host + '/entities/zones', {
+            name: n,
+            group: {    
+                id:'3c6ea835-b797-4699-a4b8-2db912dc80e0' 
+            },
+            costCentre: {
+                id:'9e14acc0-fca5-4b9a-898a-16354c7a91ac'
+            },
+            state: 'active',
+            zoneType: 'location',
+            /*points: [
+                {"x":-87.92866734529196,"y":44.49282215851803},
+                {"x":-87.92992666440679,"y":44.49282215159939},
+                {"x":-87.92992666440679,"y":44.49192383110406},
+                {"x":-87.92866736468957,"y":44.49192382418563}
+            ],*/
+            points: dots,
+            ownerId: '3acd2bc9-499e-4407-b0ac-c06dfbe7d6ad'
+            
+      })).data;  
 
-    */
+
 
     } catch (err) {
         console.log('API CALL FAILED');
@@ -111,9 +115,12 @@ function createUpperRightCorner(dis,lat,lon){ //Distance in KM
 
     lat2 = radiansToDegrees(lat2);
     lon2 = radiansToDegrees(lon2);
+    dots.push({x:lon2, y:lat2});
 
     //console.log("{\"x\":"+lat2+",\"y\":"+ lon2 + "}");
-    console.log("{\"x\":"+lon2+",\"y\":"+ lat2 + "}");
+    //console.log("{\"x\":"+lon2+",\"y\":"+ lat2 + "}");
+
+
     var coords = [dis,lat2, lon2];
     return coords;
     
@@ -138,7 +145,10 @@ function createCorner(coords, brngdeg) {
         lon2 = radiansToDegrees(lon2);
 
         ////console.log("{\"x\":"+lat2+",\"y\":"+ lon2 + "}");
-        console.log("{\"x\":"+lon2+",\"y\":"+ lat2 + "}");
+        //console.log("{\"x\":"+lon2+",\"y\":"+ lat2 + "}");
+
+        dots.push({x:lon2, y:lat2});
+       
       var coords = [d,lat2, lon2];
       return coords;
 
@@ -151,7 +161,7 @@ function createWholeSquare(dis, lat, lon){
     var ll = createCorner(ul, 180);
     var lr = createCorner(ll, 90);
 }	
-//createWholeSquare(0.1,44.492373,-87.929297);
+createWholeSquare(0.1,44.492373,-87.929297);
 
 
 
