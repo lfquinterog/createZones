@@ -8,8 +8,7 @@ const host = 'https://api.us1.kt1.io/fleet/v2';
 const username = args['username'];
 const password = args['password'];
 
-var dots = new Array();
-
+let dots; //Array of object points. Each object point is a corner of the square
 
 async function wait(ms) {
     await new Promise((resolve) => {
@@ -17,54 +16,54 @@ async function wait(ms) {
     });
 }
 
-
 async function run() {
-
     try {
-
         // For this sample we're authenticating with a username and password.
         const auth = (await axios.post(host + '/auth/signin', {
             username: username,
             password: password
         })).data;
 
-        //const user = auth.users.find(x => x.owner.type === 'vendor');
-        //if (!user) throw new Error('This sample expects a vendor level user.');
-
-
-        //const rootCompany = user.owner; // retrieve the id of the company that owns this user
         const accessToken = auth.accessToken;
-        // set our access token header globally
-        axios.defaults.headers.common['x-access-token'] = accessToken;
+        axios.defaults.headers.common['x-access-token'] = accessToken; // set our access token header globally
 
-        //console.log(accessToken);
-        //createWholeSquare(0.1,44.492373,-87.929297);
-        var n = 'X26';
-    
-            
-        //
-        const createZoneResponse = (await axios.post(host + '/entities/zones', {
-            name: n,
-            group: {    
-                id:'3c6ea835-b797-4699-a4b8-2db912dc80e0' 
-            },
-            costCentre: {
-                id:'9e14acc0-fca5-4b9a-898a-16354c7a91ac'
-            },
-            state: 'active',
-            zoneType: 'location',
-            /*points: [
-                {"x":-87.92866734529196,"y":44.49282215851803},
-                {"x":-87.92992666440679,"y":44.49282215159939},
-                {"x":-87.92992666440679,"y":44.49192383110406},
-                {"x":-87.92866736468957,"y":44.49192382418563}
-            ],*/
-            points: dots,
-            ownerId: '3acd2bc9-499e-4407-b0ac-c06dfbe7d6ad'
-            
-      })).data;  
+        async function createZone(zname, dist, lat, lon){
+            dots = new Array();
+            //await wait(100); // the API has rate limits, make sure we're not requesting too quickly
+            createWholeSquareCoords(dist, lat, lon);
 
-
+            try {
+                //await wait(100); // the API has rate limits, make sure we're not requesting too quickly
+                const createZoneResponse = (await axios.post(host + '/entities/zones', {
+                    name: zname,
+                    group: {    //Zone Group ID
+                        id:'3c6ea835-b797-4699-a4b8-2db912dc80e0' 
+                    },
+                    costCentre: { 
+                        id:'9e14acc0-fca5-4b9a-898a-16354c7a91ac'
+                    },
+                    state: 'active',
+                    zoneType: 'location',
+                    points: dots,
+                    ownerId: '3acd2bc9-499e-4407-b0ac-c06dfbe7d6ad'
+                    
+                })).data;     
+                console.log('Zone called ' + createZoneResponse.name + ' with distance ' + dist + ' KM was successfullly created');
+            }
+            catch (err) {
+                console.log('Create Zone Called FAILED');
+                if (err.isAxiosError) {
+                    console.error(err.response.data);
+                } else {
+                    console.error(err);
+                }
+            }
+  
+        }
+        createZone('X50',0.1,44.492373,-87.929297);
+        createZone('X51',0.2,44.492373,-87.929297);
+        createZone('X52',0.3,44.492373,-87.929297);
+        
 
     } catch (err) {
         console.log('API CALL FAILED');
@@ -74,7 +73,6 @@ async function run() {
             console.error(err);
         }
     }
-
 }
 
 function degreesToRadians(deg) {
@@ -86,8 +84,8 @@ function radiansToDegrees(rad) {
     return rad * (180/Math.PI);
 }
 
-function createUpperRightCorner(dis,lat,lon){ //Distance in KM
-      var R = 6378.1;  //Radius of the Earth
+function createUpperRightCornerCoords(dis,lat,lon){ //Distance in KM
+    var R = 6378.1;  //Radius of the Earth
     var brng = degreesToRadians(90); //True east 
     var d = dis/2; //Make perfect square
     var lat1 = degreesToRadians(lat); //Current lat point converted to radians
@@ -115,19 +113,18 @@ function createUpperRightCorner(dis,lat,lon){ //Distance in KM
 
     lat2 = radiansToDegrees(lat2);
     lon2 = radiansToDegrees(lon2);
+
     dots.push({x:lon2, y:lat2});
 
     //console.log("{\"x\":"+lat2+",\"y\":"+ lon2 + "}");
     //console.log("{\"x\":"+lon2+",\"y\":"+ lat2 + "}");
 
-
     var coords = [dis,lat2, lon2];
     return coords;
     
 }
-//console.log(createUpperRightCorner(0.1, 52.20472, 0.14056));
 
-function createCorner(coords, brngdeg) {
+function createCornerCoords(coords, brngdeg) {
 
     var R = 6378.1;  //Radius of the Earth	
         var d = coords[0];
@@ -154,16 +151,11 @@ function createCorner(coords, brngdeg) {
 
 }
 
-function createWholeSquare(dis, lat, lon){
-    //console.log(createSquareCorners(0.1,52.20472, 0.14056));
-    var ur = createUpperRightCorner(dis,lat,lon);
-    var ul = createCorner(ur, 270);
-    var ll = createCorner(ul, 180);
-    var lr = createCorner(ll, 90);
+function createWholeSquareCoords(dis, lat, lon){
+    var ur = createUpperRightCornerCoords(dis,lat,lon);
+    var ul = createCornerCoords(ur, 270);
+    var ll = createCornerCoords(ul, 180);
+    var lr = createCornerCoords(ll, 90);
 }	
-createWholeSquare(0.1,44.492373,-87.929297);
-
-
-
 
 run();
