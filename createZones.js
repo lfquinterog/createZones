@@ -1,6 +1,5 @@
 const minimist = require('minimist');//parse argument options
 const axios = require('axios'); //Make http requests from node.js and supports Promises API
-//const fs = require('fs');
 
 const args = minimist(process.argv.slice(2));
 
@@ -24,7 +23,8 @@ async function run() {
             password: password
         })).data;
 
-        const accessToken = auth.accessToken;
+        const accessToken = auth.accessToken; //console.log(accessToken);
+
         axios.defaults.headers.common['x-access-token'] = accessToken; // set our access token header globally
 
         async function createZone(zname, dist, lat, lon){
@@ -60,9 +60,9 @@ async function run() {
             }
   
         }
-        createZone('X50',0.1,44.492373,-87.929297);
-        createZone('X51',0.2,44.492373,-87.929297);
-        createZone('X52',0.3,44.492373,-87.929297);
+        createZone('X53',0.1,44.492373,-87.929297);
+        createZone('X54',0.2,44.492373,-87.929297);
+        createZone('X55',0.3,44.492373,-87.929297);
         
 
     } catch (err) {
