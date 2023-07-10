@@ -1,6 +1,10 @@
 const minimist = require('minimist');//parse argument options
 const axios = require('axios'); //Make http requests from node.js and supports Promises API
 
+const XLSX = require('xlsx');//read xlsx
+const path = require("path");//get directories
+
+
 const args = minimist(process.argv.slice(2));
 
 const host = 'https://api.us1.kt1.io/fleet/v2';
@@ -8,6 +12,7 @@ const username = args['username'];
 const password = args['password'];
 
 let dots; //Array of object points. Each object point is a corner of the square
+let success = 0;
 
 async function wait(ms) {
     await new Promise((resolve) => {
@@ -29,15 +34,14 @@ async function run() {
 
         async function createZone(zname, dist, lat, lon){
             dots = new Array();
-            //await wait(100); // the API has rate limits, make sure we're not requesting too quickly
             createWholeSquareCoords(dist, lat, lon);
 
             try {
-                //await wait(100); // the API has rate limits, make sure we're not requesting too quickly
+                //await wait(1000);
                 const createZoneResponse = (await axios.post(host + '/entities/zones', {
                     name: zname,
                     group: {    //Zone Group ID
-                        id:'3c6ea835-b797-4699-a4b8-2db912dc80e0' 
+                        id:'19a92318-2316-410b-a952-bd73433a3194' 
                     },
                     costCentre: { 
                         id:'9e14acc0-fca5-4b9a-898a-16354c7a91ac'
@@ -49,31 +53,59 @@ async function run() {
                     
                 })).data;     
                 console.log('Zone called ' + createZoneResponse.name + ' with distance ' + dist + ' KM was successfullly created');
+                success++;
             }
             catch (err) {
                 console.log('Create Zone Called FAILED');
                 if (err.isAxiosError) {
                     console.error(err.response.data);
-                } else {
+                } 
+                else {
                     console.error(err);
                 }
             }
   
+        }//End of createZone
+        /*createZone('LQTS1',0.1,44.492373,-87.929297);
+        createZone('LQTS2',0.2,44.492373,-87.929297);
+        createZone('LQTS3',0.3,44.492373,-87.929297);*/        
+
+        async function createZonesfromExcel() {
+            const jsonData = readExcelFileJson();
+           /* jsonData.forEach(row => {
+                await wait(1000);
+                console.log(row.Name, row.Distance, row.Lat, row.Lon);
+                //createZone(row.Name, row.Distance, row.Lat, row.Lon);
+            }); */
+            for(let row = 0; row < jsonData.length; row++){
+                await wait(1000); //the API has rate limits, make sure we're not requesting too quickly
+                //console.log(jsonData[row]);
+               //console.log(jsonData[row].Name,jsonData[row].Distance,jsonData[row].Lat,jsonData[row].Lon);
+                createZone(jsonData[row].Name,jsonData[row].Distance,jsonData[row].Lat,jsonData[row].Lon);
+            }
+            await wait(1000); // Force to print total zones created, at the end
+            if(success != 0){
+                console.log('A total of ' + success + ' zones were successfully created.');
+            } 
         }
-        createZone('X53',0.1,44.492373,-87.929297);
-        createZone('X54',0.2,44.492373,-87.929297);
-        createZone('X55',0.3,44.492373,-87.929297);
+        createZonesfromExcel();
+
         
 
-    } catch (err) {
-        console.log('API CALL FAILED');
+    } 
+    catch (err) {
+        console.log('Authentication failed!');
         if (err.isAxiosError) {
             console.error(err.response.data);
-        } else {
+        } 
+        else {
             console.error(err);
         }
-    }
-}
+    } //End of initial try
+
+   
+
+} //End of Run()
 
 function degreesToRadians(deg) {
     //var pi = Math.PI;
@@ -157,5 +189,19 @@ function createWholeSquareCoords(dis, lat, lon){
     var ll = createCornerCoords(ul, 180);
     var lr = createCornerCoords(ll, 90);
 }	
+
+function readExcelFileJson(){
+    //Load the Excel file
+    const filePath = path.resolve(__dirname, "zones.xlsx");
+    const workbook = XLSX.readFile(filePath);
+
+    //Select the desired sheet
+    const sheetName = workbook.SheetNames[0]; // reads the first sheet
+    const sheet = workbook.Sheets[sheetName];
+
+    // Step 3: Parse the sheet data
+    return  XLSX.utils.sheet_to_json(sheet);
+}
+
 
 run();
