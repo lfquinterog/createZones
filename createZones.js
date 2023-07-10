@@ -80,8 +80,8 @@ async function run() {
             for(let row = 0; row < jsonData.length; row++){
                 await wait(1000); //the API has rate limits, make sure we're not requesting too quickly
                 //console.log(jsonData[row]);
-               console.log(jsonData[row].Name,jsonData[row].Distance,jsonData[row].Lat,jsonData[row].Lon);
-                //createZone(jsonData[row].Name,jsonData[row].Distance,jsonData[row].Lat,jsonData[row].Lon);
+               //console.log(jsonData[row].Name,jsonData[row].Distance,jsonData[row].Lat,jsonData[row].Lon);
+                createZone(jsonData[row].Name,jsonData[row].Distance,jsonData[row].Lat,jsonData[row].Lon);
             }
             await wait(1000); // Force to print total zones created, at the end
             if(success != 0){
